@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>職能探索卡：高中職自我探索與職涯輔導網站</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Inter"', '"Noto Sans TC"', 'system-ui', 'sans-serif'] },
+          colors: { brand: { 50: '#eef6ff', 100: '#d9ebff', 200: '#bcddff', 500: '#2d7ff9', 600: '#1a66e0', 700: '#154fb3' } },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 12% 14%, rgba(45, 127, 249, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.09), transparent 32%),
+        linear-gradient(180deg, #f6f9ff 0%, #f8fafc 45%, #f1f5f9 100%);
+      min-height: 100vh;
+      color: #0f172a;
+    }
+    .card-slot { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease; }
+    .card-slot:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -12px rgba(15, 23, 42, 0.14); }
+    .flip-perspective { perspective: 1200px; }
+    .flip-inner { position: relative; width: 100%; min-height: 460px; transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); cursor: pointer; }
+    .flip-inner.is-flipped { transform: rotateY(180deg); }
+    .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 1.5rem; overflow: hidden; }
+    .flip-back { transform: rotateY(180deg); }
+    .missing-pulse { border-color: #f43f5e !important; box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15); }
+    @media print {
+      header, .no-print, #compare-bar, #toast-container { display: none !important; }
+      body { background: #ffffff !important; }
+      .flip-inner { transform: none !important; min-height: auto; }
+      .flip-face { position: static !important; backface-visibility: visible !important; margin-bottom: 1rem; border: 1px solid #cbd5e1; }
+      .flip-back { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md no-print">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <button onclick="goToView('home')" class="flex items-center gap-2.5 text-left group">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 text-lg text-white shadow-sm group-hover:scale-105 transition">🧭</span>
+        <div>
+          <div class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 leading-tight">職能探索卡</div>
+          <div class="text-[11px] font-medium text-slate-500 hidden sm:block">高中職自我探索與職涯輔導工具</div>
+        </div>
+      </button>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openModal('theory')" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 sm:px-3 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50">理論與說明</button>
+        <button onclick="openModal('privacy')" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 sm:px-3 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50">隱私與本機儲存</button>
+      </div>
+    </div>
+    <div id="global-step-bar" class="hidden border-t border-slate-100 bg-slate-50/90">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 overflow-x-auto px-4 py-2 text-xs font-semibold text-slate-500 sm:px-6">
+        <div id="step-pills" class="flex items-center gap-1.5 whitespace-nowrap"></div>
+        <button onclick="exportDraftJSON()" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">匯出草稿</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8"></main>
+
+  <div id="compare-bar" class="hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-lg no-print">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
+        <span>⚖️ 比較清單</span>
+        <span id="compare-count" class="rounded-full bg-brand-100 px-2 py-0.5 text-xs text-brand-700">0/3</span>
+        <div id="compare-chips" class="flex flex-wrap gap-1.5 ml-1"></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="clearCompare()" class="rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100">清空</button>
+        <button onclick="openCompareModal()" class="rounded-xl bg-brand-600 px-4 py-1.5 text-xs sm:text-sm font-bold text-white hover:bg-brand-700">並排比較</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs no-print" onclick="if(event.target === this) closeModal()">
+    <div class="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+        <h3 id="modal-title" class="text-lg sm:text-xl font-extrabold text-slate-900"></h3>
+        <button onclick="closeModal()" class="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-bold text-slate-600 hover:bg-slate-200">✕</button>
+      </div>
+      <div id="modal-body" class="mt-4 space-y-4 text-sm leading-relaxed text-slate-700"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="pointer-events-none fixed bottom-20 left-1/2 z-50 flex flex-col items-center gap-2 no-print"></div>
+  <canvas id="export-canvas" width="1080" height="1640" class="hidden"></canvas>
+
+  <script>
+    const STORAGE_KEY = 'career_quest_tw_v3';
+
+    const RIASEC_META = {
+      R: { name: '實用型', short: 'R', color: '#0f766e', bg: 'bg-teal-50 text-teal-800 border-teal-200' },
+      I: { name: '研究型', short: 'I', color: '#2563eb', bg: 'bg-blue-50 text-blue-800 border-blue-200' },
+      A: { name: '藝術型', short: 'A', color: '#9333ea', bg: 'bg-purple-50 text-purple-800 border-purple-200' },
+      S: { name: '社會型', short: 'S', color: '#e11d48', bg: 'bg-rose-50 text-rose-800 border-rose-200' },
+      E: { name: '企業型', short: 'E', color: '#d97706', bg: 'bg-amber-50 text-amber-800 border-amber-200' },
+      C: { name: '事務型', short: 'C', color: '#475569', bg: 'bg-slate-100 text-slate-800 border-slate-200' },
+    };
+
+    const SCHOOL_TYPES = [
+      { id: 'general', name: '普通型高級中等學校', sub: '以一般科目與大學學群探索為主' },
+      { id: 'technical', name: '技術型高級中等學校', sub: '以群科實作、證照與職類對接為主' },
+      { id: 'comprehensive', name: '綜合型高級中等學校', sub: '前期一般科目，後期依學術／專門學程選修' },
+      { id: 'single', name: '單科型高級中等學校', sub: '以特定專長領域為核心' },
+    ];
+
+    const TECH_GROUPS = [
+      '尚未分流 / 不確定', '電機與電子群', '動力機械群', '資電類',
+      '商業與管理群', '設計群', '餐旅群', '化工與生技群', '家政與照護群', '農業與食品群', '外語群',
+    ];
+
+    const DEFAULT_SUBJECTS = {
+      general: [
+        { id: 'chi', name: '國語文', tag: '語文表達' },
+        { id: 'eng', name: '英語文', tag: '外語溝通' },
+        { id: 'math', name: '數學', tag: '數理邏輯' },
+        { id: 'sci', name: '自然科學', tag: '數理邏輯' },
+        { id: 'soc', name: '社會領域', tag: '語文表達' },
+        { id: 'it', name: '資訊科技', tag: '數理邏輯' },
+        { id: 'lt', name: '生活科技', tag: '動手實作' },
+        { id: 'art', name: '藝術領域', tag: '藝術設計' },
+      ],
+      technical: [
+        { id: 'chi', name: '國語文', tag: '語文表達' },
+        { id: 'eng', name: '英語文', tag: '外語溝通' },
+        { id: 'math', name: '數學', tag: '數理邏輯' },
+        { id: 'pro1', name: '專業科目（一）理論基礎', tag: '商業管理' },
+        { id: 'pro2', name: '專業科目（二）實習與實作', tag: '動手實作' },
+        { id: 'it', name: '資訊科技與應用', tag: '數理邏輯' },
+        { id: 'art', name: '設計與表現基礎', tag: '藝術設計' },
+        { id: 'care', name: '服務與人際溝通實務', tag: '照顧助人' },
+      ],
+      comprehensive: [
+        { id: 'chi', name: '國語文', tag: '語文表達' },
+        { id: 'eng', name: '英語文', tag: '外語溝通' },
+        { id: 'math', name: '數學', tag: '數理邏輯' },
+        { id: 'acad', name: '學術學程選修', tag: '數理邏輯' },
+        { id: 'spec', name: '專門學程實作', tag: '動手實作' },
+        { id: 'soc', name: '社會領域', tag: '語文表達' },
+        { id: 'art', name: '藝術與設計選修', tag: '藝術設計' },
+        { id: 'biz', name: '商業與管理選修', tag: '商業管理' },
+      ],
+      single: [
+        { id: 'chi', name: '國語文', tag: '語文表達' },
+        { id: 'eng', name: '英語文', tag: '外語溝通' },
+        { id: 'math', name: '數學', tag: '數理邏輯' },
+        { id: 'core', name: '單科核心專長課程', tag: '動手實作' },
+        { id: 'art', name: '創作／展演實務', tag: '藝術設計' },
+        { id: 'soc', name: '人文社會與文化課程', tag: '語文表達' },
+      ],
+    };
+
+    const TAG_TO_RIASEC = {
+      '數理邏輯': 'I', '語文表達': 'S', '外語溝通': 'A', '動手實作': 'R',
+      '藝術設計': 'A', '商業管理': 'E', '照顧助人': 'S',
+    };
+
+    const QUIZ_AXES = [
+      { key: 'interest', title: '興趣偏好', desc: '只考慮「想不想做」，先不管現在會不會', labels: ['非常不想', '偏不想', '普通', '滿想試', '非常想'] },
+      { key: 'efficacy', title: '自我把握', desc: '評估自己「目前做這件事的把握度」', labels: ['幾乎做不到', '覺得難', '勉強可', '大致能', '很有把握'] },
+      { key: 'exposure', title: '過去經驗', desc: '回想自己「過去接觸或實際做過的頻率」', labels: ['沒碰過', '看過聽過', '做過1-2次', '常參與', '熟練有成果'] },
+    ];
+
+    const ATOMIC_ITEMS = [
+      { id: 'R1', code: 'R', facet: '機具維修', text: '拆解故障小家電' },
+      { id: 'R2', code: 'R', facet: '機具維修', text: '更換耗材或零件' },
+      { id: 'R3', code: 'R', facet: '機具維修', text: '測試修復後是否正常運作' },
+      { id: 'R4', code: 'R', facet: '圖面組裝', text: '依組裝圖拼裝模型或家具' },
+      { id: 'R5', code: 'R', facet: '圖面組裝', text: '校正角度與對齊尺寸' },
+      { id: 'R6', code: 'R', facet: '圖面組裝', text: '處理零件缺件的替代安裝' },
+      { id: 'R7', code: 'R', facet: '現場設備', text: '操作攝影機架、燈光或音響設備' },
+      { id: 'R8', code: 'R', facet: '現場設備', text: '佈線與整理實體器材動線' },
+      { id: 'R9', code: 'R', facet: '現場設備', text: '執行戶外或實驗室安全檢查' },
+      { id: 'R10', code: 'R', facet: '材料加工', text: '裁切、打磨或焊接實體材料' },
+      { id: 'R11', code: 'R', facet: '材料加工', text: '調配配方或比例製作樣品' },
+      { id: 'R12', code: 'R', facet: '材料加工', text: '記錄耗損與工具保養' },
+      { id: 'I1', code: 'I', facet: '文獻查核', text: '交叉比對不同來源的說法' },
+      { id: 'I2', code: 'I', facet: '文獻查核', text: '辨識網路資訊的偏誤或來源' },
+      { id: 'I3', code: 'I', facet: '文獻查核', text: '整理研究重點成摘要' },
+      { id: 'I4', code: 'I', facet: '量化推理', text: '從統計表找出異常數值' },
+      { id: 'I5', code: 'I', facet: '量化推理', text: '比較兩組數據的差異原因' },
+      { id: 'I6', code: 'I', facet: '量化推理', text: '用試算表公式做簡單推算' },
+      { id: 'I7', code: 'I', facet: '假設驗證', text: '針對現象提出可測試的猜測' },
+      { id: 'I8', code: 'I', facet: '假設驗證', text: '控制變因做小規模對照' },
+      { id: 'I9', code: 'I', facet: '假設驗證', text: '根據結果修正原本推論' },
+      { id: 'I10', code: 'I', facet: '系統拆解', text: '畫出流程或因果關聯圖' },
+      { id: 'I11', code: 'I', facet: '系統拆解', text: '找出系統卡關的瓶頸點' },
+      { id: 'I12', code: 'I', facet: '系統拆解', text: '用專有名詞精準定義問題' },
+      { id: 'A1', code: 'A', facet: '聲音與音樂', text: '哼唱旋律或發想副歌動機' },
+      { id: 'A2', code: 'A', facet: '聲音與音樂', text: '搭配節奏、鼓點或和聲編曲' },
+      { id: 'A3', code: 'A', facet: '聲音與音樂', text: '調整音色、混音或環境音效平衡' },
+      { id: 'A4', code: 'A', facet: '視覺與平面', text: '規劃海報、封面或版面構圖' },
+      { id: 'A5', code: 'A', facet: '視覺與平面', text: '挑選色票與字體搭配' },
+      { id: 'A6', code: 'A', facet: '視覺與平面', text: '繪製插畫、角色草圖或徽章' },
+      { id: 'A7', code: 'A', facet: '動態與影像', text: '設計分鏡腳本與鏡頭運鏡' },
+      { id: 'A8', code: 'A', facet: '動態與影像', text: '現場掌鏡取景' },
+      { id: 'A9', code: 'A', facet: '動態與影像', text: '剪輯節奏、轉場與字幕上字' },
+      { id: 'A10', code: 'A', facet: '敘事與文字', text: '撰寫短篇故事或角色對白' },
+      { id: 'A11', code: 'A', facet: '敘事與文字', text: '改寫文案讓語氣更鮮明' },
+      { id: 'A12', code: 'A', facet: '敘事與文字', text: '為主題設計隱喻或標題' },
+      { id: 'S1', code: 'S', facet: '傾聽陪伴', text: '讓情緒激動的同學先冷靜傾訴' },
+      { id: 'S2', code: 'S', facet: '傾聽陪伴', text: '複述對方需求確認沒誤解' },
+      { id: 'S3', code: 'S', facet: '傾聽陪伴', text: '陪伴處於低潮的夥伴' },
+      { id: 'S4', code: 'S', facet: '教學引導', text: '把複雜步驟拆成新手聽得懂的話' },
+      { id: 'S5', code: 'S', facet: '教學引導', text: '示範一次並陪對方練到會' },
+      { id: 'S6', code: 'S', facet: '教學引導', text: '針對卡關點給提示而非直接代勞' },
+      { id: 'S7', code: 'S', facet: '衝突協調', text: '聽完雙方版本後找出交集' },
+      { id: 'S8', code: 'S', facet: '衝突協調', text: '緩和分組爭執的火藥味' },
+      { id: 'S9', code: 'S', facet: '衝突協調', text: '建立輪流發言的討論規則' },
+      { id: 'S10', code: 'S', facet: '服務支持', text: '主動協助行動不便或新轉學的同學' },
+      { id: 'S11', code: 'S', facet: '服務支持', text: '規劃無障礙或友善的活動動線' },
+      { id: 'S12', code: 'S', facet: '服務支持', text: '追蹤受助者後續是否需要幫忙' },
+      { id: 'E1', code: 'E', facet: '倡議動員', text: '發起活動並說服同學加入' },
+      { id: 'E2', code: 'E', facet: '倡議動員', text: '寫出讓人想轉發的招募理由' },
+      { id: 'E3', code: 'E', facet: '倡議動員', text: '在群組炒熱討論氣氛' },
+      { id: 'E4', code: 'E', facet: '談判折衝', text: '向場地或廠商爭取更優惠條件' },
+      { id: 'E5', code: 'E', facet: '談判折衝', text: '在資源有限時提出交換方案' },
+      { id: 'E6', code: 'E', facet: '談判折衝', text: '面對拒絕後調整提案再溝通' },
+      { id: 'E7', code: 'E', facet: '決策推進', text: '在意見分歧時做出拍板決定' },
+      { id: 'E8', code: 'E', facet: '決策推進', text: '重新分配逾期未交的工作' },
+      { id: 'E9', code: 'E', facet: '決策推進', text: '盯緊里程碑確保準時上線' },
+      { id: 'E10', code: 'E', facet: '機會判斷', text: '觀察校園或市場缺口提出新點子' },
+      { id: 'E11', code: 'E', facet: '機會判斷', text: '評估企劃成本與預期回收' },
+      { id: 'E12', code: 'E', facet: '機會判斷', text: '決定哪些專案該停損退場' },
+      { id: 'C1', code: 'C', facet: '排程控管', text: '排定專案甘特圖與截止日' },
+      { id: 'C2', code: 'C', facet: '排程控管', text: '製作每日檢核清單' },
+      { id: 'C3', code: 'C', facet: '排程控管', text: '提前預警可能延誤的環節' },
+      { id: 'C4', code: 'C', facet: '帳務稽核', text: '核對發票、收據與報銷金額' },
+      { id: 'C5', code: 'C', facet: '帳務稽核', text: '編列活動預算表並控管超支' },
+      { id: 'C6', code: 'C', facet: '帳務稽核', text: '抓出帳目中的漏記或重複列帳' },
+      { id: 'C7', code: 'C', facet: '合規品管', text: '逐字校對合約、法規或公告錯別字' },
+      { id: 'C8', code: 'C', facet: '合規品管', text: '依檢核表驗收交付品質' },
+      { id: 'C9', code: 'C', facet: '合規品管', text: '標註資料缺漏與風險等級' },
+      { id: 'C10', code: 'C', facet: '制度歸檔', text: '建立清楚的資料夾與命名規則' },
+      { id: 'C11', code: 'C', facet: '制度歸檔', text: '把臨時做法整理成 SOP' },
+      { id: 'C12', code: 'C', facet: '制度歸檔', text: '維護表單欄位的一致性' },
+    ];
+
+    const CHECK_ITEMS = [
+      { id: 'CHK1', code: 'R', reverse: false, text: '我願意花時間把故障的小工具拆開看看原因' },
+      { id: 'CHK2', code: 'I', reverse: true, text: '看到數據或報告有矛盾時，我通常懶得去查證' },
+      { id: 'CHK3', code: 'A', reverse: false, text: '在特定創作領域（如音樂、平面或文字）我能投入很久' },
+      { id: 'CHK4', code: 'S', reverse: true, text: '有人找我傾訴或問問題時，我常覺得很煩躁' },
+      { id: 'CHK5', code: 'E', reverse: false, text: '當團隊沒人做決定時，我會想站出來統籌' },
+      { id: 'CHK6', code: 'C', reverse: true, text: '我通常只在最後一刻才開始動手處理作業或清單' },
+    ];
+
+    const SJT_QUESTS = [
+      { id: 'Q1', skin: 'campus', badge: '第 1 關｜校園日常', icon: '🏫', img: 'assets/scenes/scene-01-campus.webp', gradient: 'from-sky-500 to-blue-600', title: '社團人力斷層', desc: '校慶前三天一半組員請假，海報與攤位動線都還沒定案。', options: [
+        { id: 'A', code: 'E', label: '先畫動線與分工草圖，直接派工', translate: '決策推進與資源分配' },
+        { id: 'B', code: 'S', label: '先穩住情緒，拆出最急的 2 件事一起做', translate: '共情穩定與協作拆解' },
+        { id: 'C', code: 'I', label: '查去年紀錄列缺漏，找替代方案', translate: '文獻查核與系統替代' },
+        { id: 'D', code: 'C', label: '先做能撐過當天的最低可行版本', translate: '風險收斂與底線控管' },
+      ]},
+      { id: 'Q2', skin: 'campus', badge: '第 1 關｜校園日常', icon: '🏫', img: 'assets/scenes/scene-01-campus.webp', gradient: 'from-sky-500 to-blue-600', title: '專題方向卡關', desc: '老師退回草稿，要求「更有問題意識與明確證據」。', options: [
+        { id: 'A', code: 'I', label: '重讀文獻找反例與數據缺口', translate: '假設驗證與批判查核' },
+        { id: 'B', code: 'A', label: '改用故事或視覺對比重新切入', translate: '敘事轉譯與視覺構想' },
+        { id: 'C', code: 'S', label: '約組員開 15 分鐘共識會釐清卡點', translate: '教學引導與衝突協調' },
+        { id: 'D', code: 'C', label: '照評分表逐項建立檢核清單補齊', translate: '合規品管與排程控管' },
+      ]},
+      { id: 'Q3', skin: 'campus', badge: '第 1 關｜校園日常', icon: '🏫', img: 'assets/scenes/scene-01-campus.webp', gradient: 'from-sky-500 to-blue-600', title: '跨班合作摩擦', desc: '另一班延誤交件，壓縮你們的彩排與設備測試時間。', options: [
+        { id: 'A', code: 'E', label: '直接對窗口談判，重排交件與彩排順序', translate: '談判折衝與時程重排' },
+        { id: 'B', code: 'R', label: '自己先測試備用器材與動線兜底', translate: '現場設備與實作備援' },
+        { id: 'C', code: 'S', label: '私下了解對方卡關原因再協調', translate: '傾聽陪伴與關係修補' },
+        { id: 'D', code: 'C', label: '發群組留存交接紀錄與風險等級', translate: '制度歸檔與合規留存' },
+      ]},
+      { id: 'Q4', skin: 'workplace', badge: '第 2 關｜職場寫實', icon: '🏢', img: 'assets/scenes/scene-02-workplace.webp', gradient: 'from-amber-500 to-orange-600', title: '髒資料急救', desc: '實習拿到缺漏 20% 的客戶表，下午前要給出可用摘要。', options: [
+        { id: 'A', code: 'I', label: '寫規則或公式清洗資料並標記缺漏', translate: '量化推理與資料清理' },
+        { id: 'B', code: 'E', label: '直接聯繫窗口補齊關鍵欄位', translate: '對外溝通與機會推進' },
+        { id: 'C', code: 'A', label: '先做可看趨勢的視覺圖表與版面', translate: '視覺轉譯與重點呈現' },
+        { id: 'D', code: 'C', label: '只整理可用欄位並附上缺漏說明', translate: '帳務稽核與邊界標註' },
+      ]},
+      { id: 'Q5', skin: 'workplace', badge: '第 2 關｜職場寫實', icon: '🏢', img: 'assets/scenes/scene-02-workplace.webp', gradient: 'from-amber-500 to-orange-600', title: '需求反覆修改', desc: '客戶臨時改規格，原本的模組或交付物要重排。', options: [
+        { id: 'A', code: 'E', label: '盤點影響範圍與工時成本後提出交換方案', translate: '談判折衝與停損評估' },
+        { id: 'B', code: 'R', label: '拆出可重用元件，先改核心樣品', translate: '材料加工與原型驗證' },
+        { id: 'C', code: 'A', label: '先做兩版不同風格草圖讓對方挑', translate: '發散構想與美感測試' },
+        { id: 'D', code: 'C', label: '更新版本紀錄與變更單再動手', translate: '制度歸檔與流程控管' },
+      ]},
+      { id: 'Q6', skin: 'workplace', badge: '第 2 關｜職場寫實', icon: '🏢', img: 'assets/scenes/scene-02-workplace.webp', gradient: 'from-amber-500 to-orange-600', title: '跨部門冷場', desc: '技術端與業務端對時程互推責任，專案卡在原地。', options: [
+        { id: 'A', code: 'C', label: '畫出甘特圖把瓶頸與依賴攤在檯面上', translate: '排程控管與透明化' },
+        { id: 'B', code: 'S', label: '分別訪談兩邊找出真正痛點', translate: '傾聽陪伴與衝突協調' },
+        { id: 'C', code: 'E', label: '提出折衷里程碑促成雙方簽收', translate: '決策推進與共識促成' },
+        { id: 'D', code: 'R', label: '先完成自己負責的實體測試基準', translate: '現場作業與責任聚焦' },
+      ]},
+      { id: 'Q7', skin: 'fantasy', badge: '第 3 關｜奇幻公會', icon: '🐉', img: 'assets/scenes/scene-03-fantasy.webp', gradient: 'from-purple-600 to-indigo-700', title: '暴風雨護送', desc: '補給車陷泥淖，糧草只能保一半，嚮導與你意見相反。', options: [
+        { id: 'A', code: 'E', label: '保醫藥通訊、棄重裝改走小路', translate: '現實翻譯：危機決策與取捨排序' },
+        { id: 'B', code: 'S', label: '與嚮導分隊設暗號後分頭探路', translate: '現實翻譯：跨角色協商與備援規劃' },
+        { id: 'C', code: 'I', label: '紮營觀測風向，等訊號穩定再重估', translate: '現實翻譯：資訊驗證與低風險緩行' },
+        { id: 'D', code: 'C', label: '交地形熟手保管，自己轉後勤統計', translate: '現實翻譯：承認高成本並尋求互補' },
+      ]},
+      { id: 'Q8', skin: 'fantasy', badge: '第 3 關｜奇幻公會', icon: '🐉', img: 'assets/scenes/scene-03-fantasy.webp', gradient: 'from-purple-600 to-indigo-700', title: '古卷缺頁謎題', desc: '公會急需解碼，但關鍵頁碼被撕毀。', options: [
+        { id: 'A', code: 'I', label: '用殘存符號推演機率與邏輯模型', translate: '現實翻譯：假設檢定與系統建模' },
+        { id: 'B', code: 'S', label: '訪談退休抄寫員拼湊口傳線索', translate: '現實翻譯：田野蒐證與教學轉譯' },
+        { id: 'C', code: 'A', label: '先畫假設版地圖供前線試走', translate: '現實翻譯：快速原型與視覺迭代' },
+        { id: 'D', code: 'C', label: '建立缺頁索引等總部補件核對', translate: '現實翻譯：合規留存與風險控管' },
+      ]},
+      { id: 'Q9', skin: 'fantasy', badge: '第 3 關｜奇幻公會', icon: '🐉', img: 'assets/scenes/scene-03-fantasy.webp', gradient: 'from-purple-600 to-indigo-700', title: '公會分紅爭議', desc: '任務大成功但報酬縮水，隊友揚言罷工。', options: [
+        { id: 'A', code: 'C', label: '公開帳目與貢獻權重重新分配', translate: '現實翻譯：透明治理與帳務稽核' },
+        { id: 'B', code: 'S', label: '安撫情緒並爭取下次優先派件', translate: '現實翻譯：關係留存與談判折衝' },
+        { id: 'C', code: 'E', label: '提議把獎金轉作裝備基金再出發', translate: '現實翻譯：利益重組與機會判斷' },
+        { id: 'D', code: 'R', label: '領應得份額後先顧好自身裝備維修', translate: '現實翻譯：邊界設定與實作止損' },
+      ]},
+    ];
+
+    const ARCHETYPE_CARDS = {
+      R: { title: '現場建築師', img: 'assets/cards/card-front-builder.webp', gradient: 'from-teal-500 to-emerald-600', icon: '🛠️', tagline: '把腦中藍圖變成手裡摸得到的成果' },
+      I: { title: '系統拆解者', img: 'assets/cards/card-front-analyst.webp', gradient: 'from-blue-600 to-indigo-700', icon: '🔬', tagline: '在混亂線索中找出背後運轉的規律' },
+      A: { title: '跨界轉譯官', img: 'assets/cards/card-front-creator.webp', gradient: 'from-purple-600 to-fuchsia-600', icon: '🎨', tagline: '用獨特視角讓複雜概念變得有感' },
+      S: { title: '共感領航員', img: 'assets/cards/card-front-guide.webp', gradient: 'from-rose-500 to-pink-600', icon: '🤝', tagline: '串聯人心，讓團隊每個人都被接住' },
+      E: { title: '破局推進手', img: 'assets/cards/card-front-driver.webp', gradient: 'from-amber-500 to-orange-600', icon: '🚀', tagline: '在變動現場做決定並把事情往前推' },
+      C: { title: '秩序守門人', img: 'assets/cards/card-front-keeper.webp', gradient: 'from-slate-600 to-slate-800', icon: '📋', tagline: '穩住流程與細節，讓所有創意落地' },
+    };
+
+    const CAREERS = [
+      { id: 'audio-producer', title: '聲音設計／音樂製作人', codes: ['A', 'R'], icon: '🎧', short: '負責配樂、音效、混音與聲音質感呈現。', paths: { general: '大學學群：藝術學群、音樂與數位媒體相關', technical: '技高群科：設計群、多媒體與展演相關科別', comprehensive: '綜高學程：專門設計/藝術學程或跨域選修', single: '單科專長：以聲音與混音作品集為主軸' }, micro15: '挑一段 30 秒影片，用 15 分鐘寫出「需要哪 3 種音效」與情緒變化。', deep60: '用免費 DAW 軟體試著疊加 2 軌節奏與 1 軌環境音。' },
+      { id: 'ui-ux', title: 'UI/UX 介面與體驗設計師', codes: ['A', 'I'], icon: '🎨', short: '讓網頁與產品兼具美感、資訊架構與易用性。', paths: { general: '大學學群：藝術、建築與設計、資訊學群', technical: '技高群科：設計群、資電類相關科別', comprehensive: '綜高學程：專門設計學程或跨域選修', single: '單科專長：將平面/創作轉化為介面流程稿' }, micro15: '挑一則學校公告，重排出更清楚的 2 版標題與層級。', deep60: '觀察家人操作手機的 1 個痛點並畫出改良草圖。' },
+      { id: 'mech-tech', title: '機電／自動化設備工程師', codes: ['R', 'I'], icon: '⚙️', short: '讓機器與產線穩定運轉、排除硬體故障。', paths: { general: '大學學群：工程學群', technical: '技高群科：電機與電子群、動力機械群', comprehensive: '綜高學程：學術理工或專門電機電子學程', single: '單科專長：補充物理/電路基礎與實作歷程' }, micro15: '畫出一個家電「輸入→動作→輸出」的方塊圖。', deep60: '看 1 支自動化產線實錄並記下常用工具。' },
+      { id: 'data-analyst', title: '資料分析師／商業智慧專員', codes: ['I', 'C'], icon: '📊', short: '從數據與報表找出趨勢，支持決策。', paths: { general: '大學學群：資訊、財經管理、數理化學群', technical: '技高群科：商業與管理群、資電類', comprehensive: '綜高學程：學術數理/管理或專門商管', single: '單科專長：加強試算表與基礎統計判讀' }, micro15: '整理本週 5 筆花費並算出最高佔比。', deep60: '用開放資料做 1 張趨勢圖。' },
+      { id: 'social-worker', title: '社工師／青少年輔導員', codes: ['S', 'I'], icon: '🫂', short: '陪伴處於困境的人整理資源與支持系統。', paths: { general: '大學學群：社會與心理、教育學群', technical: '技高群科：家政與照護群', comprehensive: '綜高學程：學術社會或專門照護學程', single: '單科專長：補充志工服務與反思紀錄' }, micro15: '查 1 則社福服務案例，寫出第一個會問的問題。', deep60: '讀 1 篇社工訪談並整理紓壓方式。' },
+      { id: 'pm-coordinator', title: '專案企劃／活動統籌', codes: ['E', 'C'], icon: '🗂️', short: '控管時程、預算與分工，推動專案落地。', paths: { general: '大學學群：管理、大眾傳播學群', technical: '技高群科：商業與管理群、餐旅群', comprehensive: '綜高學程：學術管理或專門商管學程', single: '單科專長：累積幹部與甘特圖經驗' }, micro15: '寫出下一場活動的 5 點分工與截止日。', deep60: '覆盤一次最混亂的活動並寫 2 條改善。' },
+    ];
+
+    function createEmptyState() {
+      return {
+        currentView: 'home',
+        lastSavedAt: null,
+        quizAxisIdx: 0, // 0=interest, 1=efficacy, 2=exposure（單軸分步作答，減少混填）
+        quizPage: 0,    // 0..5（每頁 12 題）
+        gameIndex: 0,
+        useCalibration: true,
+        cardFlipped: false,
+        selectedCareerId: 'audio-producer',
+        compareIds: [],
+        talkListIds: [],
+        profile: { schoolType: 'general', techGroup: '尚未分流 / 不確定', calibration: { languageShift: false, indigenousCulture: false, workCareLoad: false, multilingual: false } },
+        quiz: { interest: {}, efficacy: {}, exposure: {}, checks: {} },
+        subjects: { skipped: false, scores: {} },
+        game: { skipped: false, answers: {}, energy: {} },
+        showMissingIds: [],
+      };
+    }
+
+    let state = loadState() || createEmptyState();
+    function loadState() {
+      try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? Object.assign(createEmptyState(), JSON.parse(raw)) : null; } catch { return null; }
+    }
+    function hasSavedDraft() {
+      try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? Boolean(JSON.parse(raw)?.lastSavedAt) : false; } catch { return false; }
+    }
+    function saveState() {
+      try { state.lastSavedAt = new Date().toISOString(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+    function resetDraft() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = createEmptyState();
+      showToast('已清除草稿並重新開始');
+      render();
+    }
+    function exportDraftJSON() {
+      saveState();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `career-quest-${new Date().toISOString().slice(0,10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出草稿 JSON');
+    }
+    function importDraftJSON(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { state = Object.assign(createEmptyState(), JSON.parse(String(r.result))); saveState(); showToast('草稿匯入成功'); goToView(state.currentView || 'profile'); } catch { showToast('JSON 格式不正確', true); } };
+      r.readAsText(f);
+    }
+    function showToast(msg, isErr = false) {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-2xl px-4 py-2.5 text-sm font-bold shadow-lg ${isErr ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function gradeToScore(val) {
+      if (!val || val === 'unstudied') return null;
+      return ({ '90+': 95, '80-89': 85, '70-79': 75, '60-69': 65, '59↓': 55 })[val] ?? null;
+    }
+
+    function computeScores(applyCalibration) {
+      const codes = ['R', 'I', 'A', 'S', 'E', 'C'];
+      const interest = {}, efficacy = {}, exposure = {}, count = {}, facetSum = {}, facetCount = {};
+      codes.forEach(c => { interest[c] = 0; efficacy[c] = 0; exposure[c] = 0; count[c] = 0; });
+      ATOMIC_ITEMS.forEach(it => {
+        const iVal = Number(state.quiz.interest[it.id] ?? 3);
+        const eVal = Number(state.quiz.efficacy[it.id] ?? 3);
+        const xVal = Number(state.quiz.exposure[it.id] ?? 2);
+        interest[it.code] += iVal; efficacy[it.code] += eVal; exposure[it.code] += xVal; count[it.code] += 1;
+        facetSum[it.facet] = (facetSum[it.facet] || 0) + iVal; facetCount[it.facet] = (facetCount[it.facet] || 0) + 1;
+      });
+      const interestAvg = {}, efficacyAvg = {}, exposureAvg = {}, subjectBoost = {};
+      codes.forEach(c => { interestAvg[c] = interest[c] / count[c]; efficacyAvg[c] = efficacy[c] / count[c]; exposureAvg[c] = exposure[c] / count[c]; subjectBoost[c] = 0; });
+      const facetAvg = {}; Object.keys(facetSum).forEach(f => { facetAvg[f] = Number((facetSum[f] / facetCount[f]).toFixed(2)); });
+
+      if (!state.subjects.skipped) {
+        const cal = state.profile.calibration;
+        (DEFAULT_SUBJECTS[state.profile.schoolType] || DEFAULT_SUBJECTS.general).forEach(s => {
+          const sc = gradeToScore(state.subjects.scores[s.id]);
+          if (sc === null) return;
+          const code = TAG_TO_RIASEC[s.tag] || 'I';
+          let delta = (sc - 70) / 22;
+          if (applyCalibration) {
+            if (cal.languageShift && s.tag === '語文表達' && delta < 0) delta *= 0.5;
+            if (cal.workCareLoad) delta *= 0.6;
+            if (cal.indigenousCulture && delta > 0 && (s.tag === '語文表達' || s.tag === '藝術設計' || s.tag === '照顧助人')) delta *= 1.35;
+          }
+          subjectBoost[code] += delta;
+        });
+      }
+
+      const sjtHit = {}; codes.forEach(c => (sjtHit[c] = 0));
+      if (!state.game.skipped) {
+        Object.entries(state.game.answers).forEach(([qid, optCode]) => {
+          sjtHit[optCode] = (sjtHit[optCode] || 0) + 1;
+          const en = state.game.energy[qid];
+          subjectBoost[optCode] += en === 'fun' ? 0.5 : en === 'drain' ? -0.4 : 0.15;
+        });
+      }
+
+      const sdByCode = {};
+      codes.forEach(c => {
+        const vals = ATOMIC_ITEMS.filter(i => i.code === c).map(i => Number(state.quiz.interest[i.id] ?? 3));
+        const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+        sdByCode[c] = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length);
+      });
+
+      let checkConflicts = 0;
+      CHECK_ITEMS.forEach(chk => {
+        const ans = Number(state.quiz.checks[chk.id] ?? 3);
+        const norm = chk.reverse ? (6 - ans) : ans;
+        if (Math.abs(norm - interestAvg[chk.code]) >= 2.2) checkConflicts += 1;
+      });
+
+      const total = {};
+      codes.forEach(c => { total[c] = Math.max(20, Math.min(98, Math.round(interestAvg[c] * 14 + efficacyAvg[c] * 4.5 + exposureAvg[c] * 2.5 + subjectBoost[c] * 4))); });
+      const ranked = [...codes].sort((a, b) => total[b] - total[a]);
+
+      // 分化度指標（暫定工程閾值，待預試常模校準）
+      const totalVals = ranked.map(c => total[c]);
+      const range = totalVals[0] - totalVals[5];
+      const interestVals = ranked.map(c => interestAvg[c]);
+      const interestRange = Math.max(...interestVals) - Math.min(...interestVals);
+      const dIndex = Number((totalVals[0] - (totalVals[1] + totalVals[3]) / 2).toFixed(1));
+      const isLowDiff = range <= 6 || interestRange <= 0.5;
+
+      return { interestAvg, efficacyAvg, exposureAvg, facetAvg, sdByCode, checkConflicts, sjtHit, total, ranked, range, interestRange, dIndex, isLowDiff };
+    }
+
+    function detectContradictions(base) {
+      const flags = [];
+      ['R', 'I', 'A', 'S', 'E', 'C'].forEach(c => {
+        if (base.efficacyAvg[c] >= 4.0 && base.interestAvg[c] <= 2.5) flags.push({ type: '強項無感型', code: c, note: `${RIASEC_META[c].name}把握度高但興趣偏低，屬工具箱強項` });
+        if (base.sdByCode[c] >= 1.35) flags.push({ type: '次領域分化', code: c, note: `${RIASEC_META[c].name}內部子項目落差較大，建議優先看細項剖析` });
+      });
+      if (!state.game.skipped && Object.keys(state.game.answers).length >= 3) {
+        const top = base.ranked[0];
+        if ((base.sjtHit[top] || 0) === 0) flags.push({ type: '言行分歧型', code: top, note: `問卷傾向${RIASEC_META[top].name}，但情境題未選用該路徑，列為待驗證假設` });
+      }
+      if (base.checkConflicts >= 2) flags.push({ type: '填答一致度提醒', code: 'C', note: `反向檢核有 ${base.checkConflicts} 項落差，建議搭配訪談確認` });
+      return flags;
+    }
+
+    const STEPS = [
+      { id: 'profile', label: '1. 基本與校準' },
+      { id: 'quiz', label: '2. 探索問卷' },
+      { id: 'subjects', label: '3. 科目輔證' },
+      { id: 'game', label: '4. 情境挑戰' },
+      { id: 'report', label: '5. 報告與卡包' },
+      { id: 'detail', label: '6. 職業詳情' },
+    ];
+
+    function goToView(view, careerId) {
+      if (careerId) state.selectedCareerId = careerId;
+      state.currentView = view;
+      state.showMissingIds = [];
+      saveState(); render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openModal(type) {
+      const overlay = document.getElementById('modal-overlay');
+      const title = document.getElementById('modal-title');
+      const body = document.getElementById('modal-body');
+      if (type === 'theory') {
+        title.textContent = '理論與使用說明';
+        body.innerHTML = `<div class="rounded-2xl bg-slate-50 p-4 border border-slate-200">本工具為<strong>探索性推估</strong>，用於協助自我了解與師生對談，非升學分流判決。</div>
+          <ul class="list-disc pl-5 space-y-2">
+            <li>整合 Holland (RIASEC)、SCCT、Super 與情境判斷測驗（SJT）觀點。</li>
+            <li>當各類型分數差距小（低分化／扁平剖面）時，報告會提示改採排除法、價值觀與微任務試探，不硬排單一名次。</li>
+          </ul>`;
+      } else {
+        title.textContent = '隱私與本機儲存';
+        body.innerHTML = `<p>所有資料僅存於裝置本機瀏覽器 <code>localStorage</code>，不上傳伺服器，支援匯出/匯入 JSON 與一鍵清除。</p>
+          <div class="pt-3 flex justify-end"><button onclick="resetDraft(); closeModal();" class="rounded-xl bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700">清除本機資料</button></div>`;
+      }
+      overlay.classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+
+    function toggleCompare(id) {
+      const i = state.compareIds.indexOf(id);
+      if (i >= 0) state.compareIds.splice(i, 1);
+      else { if (state.compareIds.length >= 3) { showToast('最多比較 3 個職業', true); return; } state.compareIds.push(id); }
+      saveState(); updateCompareBar(); render();
+    }
+    function clearCompare() { state.compareIds = []; saveState(); updateCompareBar(); render(); }
+    function toggleTalkList(id) {
+      const i = state.talkListIds.indexOf(id);
+      if (i >= 0) state.talkListIds.splice(i, 1); else state.talkListIds.push(id);
+      saveState(); render();
+    }
+    function openCompareModal() {
+      const jobs = state.compareIds.map(id => CAREERS.find(c => c.id === id)).filter(Boolean);
+      if (!jobs.length) return;
+      const sk = state.profile.schoolType;
+      document.getElementById('modal-title').textContent = '職業並排比較';
+      document.getElementById('modal-body').innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[500px] text-left text-xs sm:text-sm border-collapse">
+        <thead><tr class="border-b"><th class="py-2 pr-2">項目</th>${jobs.map(j=>`<th class="py-2 px-2 font-extrabold">${j.icon} ${j.title}</th>`).join('')}</tr></thead>
+        <tbody class="divide-y">
+          <tr><td class="py-2 pr-2 font-bold">日常樣貌</td>${jobs.map(j=>`<td class="py-2 px-2">${j.short}</td>`).join('')}</tr>
+          <tr><td class="py-2 pr-2 font-bold">升學對照</td>${jobs.map(j=>`<td class="py-2 px-2">${j.paths[sk]}</td>`).join('')}</tr>
+          <tr><td class="py-2 pr-2 font-bold">15分微任務</td>${jobs.map(j=>`<td class="py-2 px-2 text-brand-700">${j.micro15}</td>`).join('')}</tr>
+        </tbody></table></div>`;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    function updateCompareBar() {
+      const bar = document.getElementById('compare-bar');
+      if (!state.compareIds.length || state.currentView === 'home') { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      document.getElementById('compare-count').textContent = `${state.compareIds.length}/3`;
+      document.getElementById('compare-chips').innerHTML = state.compareIds.map(id => {
+        const j = CAREERS.find(c => c.id === id);
+        return `<span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold">${j.icon} ${j.title}</span>`;
+      }).join('');
+    }
+
+    function renderStepBar() {
+      const bar = document.getElementById('global-step-bar');
+      if (state.currentView === 'home') { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      document.getElementById('step-pills').innerHTML = STEPS.map(s => `<button onclick="goToView('${s.id}')" class="rounded-full px-3 py-1 ${state.currentView===s.id?'bg-brand-600 text-white':'bg-white text-slate-600 border border-slate-200'}">${s.label}</button>`).join('');
+    }
+
+    function renderHome() {
+      const draft = hasSavedDraft();
+      return `
+        <div class="space-y-8">
+          <section class="rounded-[2rem] border border-brand-100 bg-white p-6 sm:p-10 shadow-xs space-y-5">
+            <h1 class="text-3xl sm:text-5xl font-black text-slate-900 leading-tight">找出你的職能地圖，<br/>解鎖專屬<span class="text-brand-600">職能探索卡</span></h1>
+            <p class="max-w-2xl text-sm sm:text-lg text-slate-600">透過分步探索問卷、科目輔證與情境微任務，整理出適合你的方向與下一步試探清單。</p>
+            ${draft ? `<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 flex flex-wrap gap-3 items-center">
+              <span class="text-sm font-bold text-amber-900">偵測到上次探索草稿</span>
+              <button onclick="goToView('profile')" class="rounded-xl bg-brand-600 px-5 py-2 text-sm font-bold text-white">繼續上次進度 →</button>
+              <button onclick="resetDraft()" class="rounded-xl border border-amber-300 bg-white px-4 py-2 text-sm font-bold text-amber-900">清除重來</button>
+            </div>` : `<button onclick="goToView('profile')" class="rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 px-7 py-3.5 text-base font-extrabold text-white shadow-md">開始探索 →</button>`}
+            <p class="text-xs text-slate-500">本工具僅供探索性參考，不作為升學或分流判決。</p>
+          </section>
+          <details class="rounded-2xl border border-slate-200 bg-white/80 p-4 text-sm text-slate-600">
+            <summary class="cursor-pointer font-bold text-slate-700">匯入先前備份的 JSON 草稿（選填）</summary>
+            <input type="file" accept="application/json" onchange="importDraftJSON(event)" class="mt-3 text-xs" />
+          </details>
+        </div>`;
+    }
+
+    function renderProfile() {
+      const p = state.profile, cal = p.calibration;
+      return `
+        <div class="mx-auto max-w-4xl space-y-6">
+          <div><div class="text-xs font-bold text-brand-600">STEP 1 / 6</div><h1 class="text-2xl sm:text-3xl font-black text-slate-900">基本資料與背景設定</h1></div>
+          <section class="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4">
+            <h2 class="text-base font-extrabold">1. 就讀學校類別（依《高級中等教育法》第 5 條）</h2>
+            <div class="grid gap-3 sm:grid-cols-2">
+              ${SCHOOL_TYPES.map(st => `<button onclick="state.profile.schoolType='${st.id}'; saveState(); render();" class="rounded-2xl border p-4 text-left ${p.schoolType===st.id?'border-brand-500 bg-brand-50 ring-2 ring-brand-500/20':'border-slate-200'}"><div class="text-sm font-extrabold">${st.name}</div><div class="mt-1 text-xs text-slate-500">${st.sub}</div></button>`).join('')}
+            </div>
+            ${(p.schoolType==='technical'||p.schoolType==='comprehensive') ? `<select onchange="state.profile.techGroup=this.value; saveState();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">${TECH_GROUPS.map(g=>`<option ${p.techGroup===g?'selected':''}>${g}</option>`).join('')}</select>` : ''}
+            <div class="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">若曾轉學或部分科目未修習，於「科目輔證」頁勾選「未修習」即可，不會計為 0 分。</div>
+          </section>
+          <section class="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 space-y-3">
+            <h2 class="text-base font-extrabold">2. 補充情境（皆可略過，可隨時調整）</h2>
+            <div class="grid gap-3 sm:grid-cols-2">
+              ${[
+                ['languageShift', '語言轉換期／中文非母語', '降低文字密集科目在非語文方向的干擾'],
+                ['indigenousCulture', '原住民族文化與族語背景', '文化與語文相關表現將列為參考亮點'],
+                ['workCareLoad', '課後工時長／家庭照護負荷', '降低單次段考分數的判斷權重'],
+                ['multilingual', '多語／跨文化溝通能力', '新增為個人探索加值項目'],
+              ].map(([k,t,d]) => `<button onclick="state.profile.calibration.${k}=!state.profile.calibration.${k}; saveState(); render();" class="rounded-2xl border p-4 text-left ${cal[k]?'border-brand-500 bg-brand-50':'border-slate-200 bg-slate-50/50'}"><div class="text-sm font-extrabold">${cal[k]?'✓ ':''}${t}</div><div class="mt-1 text-xs text-slate-600">${d}</div></button>`).join('')}
+            </div>
+          </section>
+          <div class="flex justify-between">
+            <button onclick="goToView('home')" class="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold">← 首頁</button>
+            <button onclick="goToView('quiz')" class="rounded-2xl bg-brand-600 px-7 py-3 text-sm font-extrabold text-white">前往探索問卷 →</button>
+          </div>
+        </div>`;
+    }
+
+    function getMissingOnCurrentQuizPage() {
+      const axis = QUIZ_AXES[state.quizAxisIdx].key;
+      const slice = ATOMIC_ITEMS.slice(state.quizPage * 12, state.quizPage * 12 + 12);
+      const missing = slice.filter(it => state.quiz[axis][it.id] === undefined).map(it => it.id);
+      if (state.quizAxisIdx === 0 && state.quizPage === 5) {
+        CHECK_ITEMS.forEach(c => { if (state.quiz.checks[c.id] === undefined) missing.push(c.id); });
+      }
+      return missing;
+    }
+
+    function jumpToNextMissing() {
+      const missing = getMissingOnCurrentQuizPage();
+      if (!missing.length) { showToast('本頁已全部作答完成'); return; }
+      state.showMissingIds = missing;
+      render();
+      setTimeout(() => {
+        const el = document.getElementById(`item-card-${missing[0]}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 30);
+    }
+
+    function nextQuizStep() {
+      const missing = getMissingOnCurrentQuizPage();
+      if (missing.length > 0) {
+        state.showMissingIds = missing;
+        showToast(`尚有 ${missing.length} 題未作答，請完成後再前進`, true);
+        render();
+        setTimeout(() => {
+          const el = document.getElementById(`item-card-${missing[0]}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 30);
+        return;
+      }
+      state.showMissingIds = [];
+      if (state.quizPage < 5) {
+        state.quizPage += 1;
+      } else if (state.quizAxisIdx < 2) {
+        state.quizAxisIdx += 1;
+        state.quizPage = 0;
+        showToast(`進入下一階段：${QUIZ_AXES[state.quizAxisIdx].title}`);
+      } else {
+        goToView('subjects');
+        return;
+      }
+      saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function prevQuizStep() {
+      state.showMissingIds = [];
+      if (state.quizPage > 0) state.quizPage -= 1;
+      else if (state.quizAxisIdx > 0) { state.quizAxisIdx -= 1; state.quizPage = 5; }
+      else { goToView('profile'); return; }
+      saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderQuiz() {
+      const axisObj = QUIZ_AXES[state.quizAxisIdx];
+      const axis = axisObj.key;
+      const slice = ATOMIC_ITEMS.slice(state.quizPage * 12, state.quizPage * 12 + 12);
+      const answeredOnAxis = ATOMIC_ITEMS.filter(i => state.quiz[axis][i.id] !== undefined).length;
+      const missing = getMissingOnCurrentQuizPage();
+      const showChecks = state.quizAxisIdx === 0 && state.quizPage === 5;
+
+      return `
+        <div class="mx-auto max-w-3xl space-y-5">
+          <div class="rounded-3xl border border-slate-200 bg-white p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-brand-600">階段 ${state.quizAxisIdx + 1} / 3｜${axisObj.title}</div>
+                <h1 class="text-xl sm:text-2xl font-black text-slate-900">第 ${state.quizPage + 1} / 6 頁</h1>
+              </div>
+              <div class="text-xs font-bold text-slate-600">本階段已完成 ${answeredOnAxis} / 72</div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600">${axisObj.desc}</p>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div class="h-full bg-brand-600 transition-all" style="width:${Math.round((answeredOnAxis / 72) * 100)}%"></div>
+            </div>
+            ${missing.length ? `<div class="flex items-center justify-between rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700"><span>本頁還有 ${missing.length} 題待完成</span><button onclick="jumpToNextMissing()" class="underline">跳至下一題未答</button></div>` : `<div class="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">✓ 本頁已全部完成，可前往下一步</div>`}
+          </div>
+
+          <div class="space-y-3">
+            ${slice.map((it, idx) => {
+              const val = Number(state.quiz[axis][it.id] ?? 0);
+              const isMissing = state.showMissingIds.includes(it.id);
+              return `
+                <div id="item-card-${it.id}" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 ${isMissing ? 'missing-pulse' : ''}">
+                  <div class="text-sm sm:text-base font-bold text-slate-900">${state.quizPage * 12 + idx + 1}. ${it.text}</div>
+                  <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                    ${[1,2,3,4,5].map(v => `<button onclick="state.quiz['${axis}']['${it.id}']=${v}; state.showMissingIds=state.showMissingIds.filter(x=>x!=='${it.id}'); saveState(); render();" class="rounded-xl border py-2 px-1 text-center transition ${val===v ? 'bg-brand-600 text-white border-brand-600 shadow-xs' : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'}">
+                      <div class="text-sm font-black">${v}</div>
+                      <div class="text-[10px] sm:text-[11px] font-medium leading-tight mt-0.5 ${val===v?'text-brand-100':'text-slate-500'}">${axisObj.labels[v-1]}</div>
+                    </button>`).join('')}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+
+          ${showChecks ? `
+            <div class="space-y-3 pt-2">
+              <div class="text-xs font-bold text-slate-500 px-1">最後幾題生活習慣確認：</div>
+              ${CHECK_ITEMS.map((chk, i) => {
+                const v = Number(state.quiz.checks[chk.id] ?? 0);
+                const isMissing = state.showMissingIds.includes(chk.id);
+                return `<div id="item-card-${chk.id}" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 ${isMissing ? 'missing-pulse' : ''}">
+                  <div class="text-sm font-bold text-slate-900">${73 + i}. ${chk.text}</div>
+                  <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                    ${[1,2,3,4,5].map(n => `<button onclick="state.quiz.checks['${chk.id}']=${n}; state.showMissingIds=state.showMissingIds.filter(x=>x!=='${chk.id}'); saveState(); render();" class="rounded-xl border py-2 text-center transition ${v===n ? 'bg-brand-600 text-white border-brand-600' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+                      <div class="text-sm font-black">${n}</div>
+                      <div class="text-[10px] mt-0.5 ${v===n?'text-brand-100':'text-slate-500'}">${['非常不符合','偏不符合','普通','偏符合','非常符合'][n-1]}</div>
+                    </button>`).join('')}
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          <div class="flex justify-between pt-2">
+            <button onclick="prevQuizStep()" class="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold">← 上一頁</button>
+            <button onclick="nextQuizStep()" class="rounded-2xl px-7 py-3 text-sm font-extrabold text-white ${missing.length ? 'bg-slate-400 hover:bg-slate-500' : 'bg-brand-600 hover:bg-brand-700'}">${state.quizPage < 5 ? '下一頁 →' : state.quizAxisIdx < 2 ? '完成此階段，前往下一階段 →' : '前往科目輔證 →'}</button>
+          </div>
+        </div>`;
+    }
+
+    function renderSubjects() {
+      const list = DEFAULT_SUBJECTS[state.profile.schoolType] || DEFAULT_SUBJECTS.general;
+      const opts = ['', 'unstudied', '90+', '80-89', '70-79', '60-69', '59↓'];
+      const labels = { '': '未填', unstudied: '未修習（不計0分）', '90+': '90+ / 精熟', '80-89': '80–89', '70-79': '70–79', '60-69': '60–69', '59↓': '59↓' };
+      return `
+        <div class="mx-auto max-w-4xl space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div><div class="text-xs font-bold text-brand-600">STEP 3 / 6（可略過）</div><h1 class="text-2xl sm:text-3xl font-black text-slate-900">科目學習表現參考</h1></div>
+            <button onclick="state.subjects.skipped=true; saveState(); goToView('game');" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold">略過此步 →</button>
+          </div>
+          <section class="rounded-3xl border border-slate-200 bg-white p-5 divide-y divide-slate-100">
+            ${list.map(s => `<div class="flex flex-wrap items-center justify-between gap-2 py-3">
+              <span class="text-sm font-bold">${s.name}</span>
+              <select onchange="state.subjects.skipped=false; state.subjects.scores['${s.id}']=this.value; saveState();" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs sm:text-sm">
+                ${opts.map(o=>`<option value="${o}" ${(state.subjects.scores[s.id]||'')===o?'selected':''}>${labels[o]}</option>`).join('')}
+              </select>
+            </div>`).join('')}
+          </section>
+          <div class="flex justify-between">
+            <button onclick="goToView('quiz')" class="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold">← 上一步</button>
+            <button onclick="goToView('game')" class="rounded-2xl bg-brand-600 px-7 py-3 text-sm font-extrabold text-white">進入情境挑戰 →</button>
+          </div>
+        </div>`;
+    }
+
+    function renderGame() {
+      const idx = Math.min(state.gameIndex, SJT_QUESTS.length - 1);
+      const q = SJT_QUESTS[idx];
+      const chosen = state.game.answers[q.id];
+      const energy = state.game.energy[q.id];
+      const isComplete = Boolean(chosen && energy);
+
+      return `
+        <div class="mx-auto max-w-3xl space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><div class="text-xs font-bold text-purple-600">STEP 4 / 6｜第 ${idx+1} / ${SJT_QUESTS.length} 題</div><h1 class="text-2xl sm:text-3xl font-black text-slate-900">${q.badge}</h1></div>
+            <button onclick="state.game.skipped=true; saveState(); goToView('report');" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold">略過並看報告</button>
+          </div>
+          <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
+            <div class="relative h-36 bg-gradient-to-br ${q.gradient} flex items-center justify-center text-white">
+              <img src="${q.img}" alt="${q.badge}" onerror="this.style.display='none'" class="absolute inset-0 h-full w-full object-cover opacity-85" />
+              <div class="relative z-10 text-4xl">${q.icon}</div>
+            </div>
+            <div class="p-6 space-y-4">
+              <h2 class="text-lg font-black">${q.title}</h2>
+              <p class="text-sm text-slate-700">${q.desc}</p>
+              <div class="space-y-2">
+                ${q.options.map(opt => `<button onclick="state.game.skipped=false; state.game.answers['${q.id}']='${opt.code}'; saveState(); render();" class="w-full rounded-2xl border p-3.5 text-left text-sm font-bold transition ${chosen===opt.code?'border-purple-600 bg-purple-50 ring-2 ring-purple-500/20':'border-slate-200 hover:bg-slate-50'}">${chosen===opt.code?'✓ ':''}${opt.label}</button>`).join('')}
+              </div>
+              <div class="rounded-2xl bg-slate-50 p-3.5 border border-slate-200">
+                <div class="text-xs font-bold text-slate-600 mb-2">做這件事你會覺得：</div>
+                <div class="grid grid-cols-3 gap-2">
+                  ${[['fun','⚡ 有勁'],['ok','😐 普通'],['drain','🪫 耗電']].map(([k,l])=>`<button onclick="state.game.energy['${q.id}']='${k}'; saveState(); render();" class="rounded-xl border py-2 text-xs font-bold ${energy===k?'border-amber-500 bg-amber-100 text-amber-900':'bg-white border-slate-200'}">${l}</button>`).join('')}
+                </div>
+              </div>
+              <div class="flex justify-between pt-2">
+                <button onclick="${idx>0?`state.gameIndex--; saveState(); render();`:`goToView('subjects')`}" class="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold">← 上一題</button>
+                <button onclick="if(!${isComplete}){showToast('請先選擇行動與精力感受',true);return;} ${idx<SJT_QUESTS.length-1?`state.gameIndex++; saveState(); render(); window.scrollTo(0,0);`:`goToView('report')`}" class="rounded-2xl px-6 py-3 text-sm font-extrabold text-white ${isComplete?'bg-gradient-to-r from-purple-600 to-indigo-600':'bg-slate-400'}">${idx<SJT_QUESTS.length-1?'下一題 →':'查看報告與卡包 →'}</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderReport() {
+      const base = computeScores(state.useCalibration);
+      const raw = computeScores(false);
+      const flags = detectContradictions(base);
+      const mainCode = base.ranked[0];
+      const arch = ARCHETYPE_CARDS[mainCode];
+      const surfaced = base.ranked.filter(c => raw.ranked.indexOf(c) > base.ranked.indexOf(c));
+      const topFacets = Object.entries(base.facetAvg).sort((a,b)=>b[1]-a[1]).slice(0, 6);
+      const primaryCareers = CAREERS.slice(0, 2);
+      const backupCareers = CAREERS.slice(2, 5);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-white p-5 no-print">
+            <div><h1 class="text-2xl font-black text-slate-900">探索報告與專屬卡包</h1><p class="text-xs text-slate-500 mt-0.5">以下結果僅供探索性參考，可搭配師生對談進一步整理。</p></div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="state.useCalibration=!state.useCalibration; saveState(); render();" class="rounded-xl border px-3.5 py-2 text-xs font-bold ${state.useCalibration?'border-brand-500 bg-brand-50 text-brand-700':'border-slate-300 bg-slate-100'}">${state.useCalibration?'✓ 套用背景校準':'原始未調檢視'}</button>
+              <button onclick="downloadCombinedCardPNG()" class="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white">📥 下載拼接卡 PNG</button>
+              <button onclick="window.print()" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white">列印</button>
+            </div>
+          </div>
+
+          ${base.isLowDiff ? `
+            <div class="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-xs sm:text-sm text-indigo-950 space-y-1">
+              <div class="font-extrabold">各類型分數相當接近（多向度分佈）</div>
+              <p>你的各類興趣與表現目前差距不大（暫定全距閾值參考：全距 ${base.range} 分，D 指數 ${base.dIndex}）。此時不建議硬性依第 1～6 名決定方向，建議改看「哪幾類最消耗精力」做排除，並從下方挑選 1–2 個微任務親自試探。</p>
+            </div>
+          ` : ''}
+
+          ${surfaced.length ? `<div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-900">✨ 經背景校準後更清楚的亮點：${surfaced.map(c=>RIASEC_META[c].name).join('、')}</div>` : ''}
+
+          ${flags.length ? `<section class="rounded-3xl border border-amber-200 bg-amber-50/60 p-5 space-y-2">
+            <h2 class="text-sm font-extrabold text-amber-950">可延伸討論的線索</h2>
+            ${flags.map(f => `<div class="rounded-xl bg-white p-3 border border-amber-200 text-xs text-slate-800"><strong>${f.type}：</strong>${f.note}</div>`).join('')}
+          </section>` : ''}
+
+          <section class="grid gap-4 md:grid-cols-2">
+            <div class="rounded-3xl border border-slate-200 bg-white p-5 space-y-3">
+              <h2 class="text-base font-extrabold">傾向分佈與細項亮點</h2>
+              <div class="flex flex-wrap gap-2">${base.ranked.slice(0,3).map(c=>`<span class="rounded-full border px-3 py-1 text-xs font-bold ${RIASEC_META[c].bg}">${RIASEC_META[c].name} ${base.total[c]}</span>`).join('')}</div>
+              <div class="space-y-1.5 pt-2">
+                ${topFacets.map(([f,v])=>`<div class="flex items-center justify-between text-xs"><span class="font-bold text-slate-700">${f}</span><span class="rounded-full bg-slate-100 px-2 py-0.5 font-bold">${v} / 5.0</span></div>`).join('')}
+              </div>
+            </div>
+            <div class="rounded-3xl border border-slate-200 bg-white p-5 space-y-3">
+              <h2 class="text-base font-extrabold">優勢與高成本提醒</h2>
+              <div class="rounded-2xl bg-teal-50 p-3.5 text-xs"><strong>較順手與易學：</strong>${base.ranked.slice(0,2).map(c=>RIASEC_META[c].name).join('、')}</div>
+              <div class="rounded-2xl bg-slate-50 p-3.5 text-xs"><strong>目前較耗能：</strong>${RIASEC_META[base.ranked[5]].name}（可透過互補分工或短任務確認）</div>
+            </div>
+            <div class="rounded-3xl border border-slate-200 bg-white p-5 space-y-2 md:col-span-2">
+              <h2 class="text-base font-extrabold">可參考的職業方向</h2>
+              <div class="grid gap-3 sm:grid-cols-3">
+                ${[...primaryCareers, ...backupCareers].map(job => `<button onclick="goToView('detail','${job.id}')" class="rounded-2xl border border-slate-200 p-3.5 text-left hover:border-brand-400"><div class="text-sm font-extrabold">${job.icon} ${job.title}</div><div class="mt-1 text-xs text-slate-500">${job.short}</div></button>`).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="rounded-[2rem] border border-slate-200 bg-white p-6">
+            <h2 class="text-lg font-black mb-4">🎴 專屬職能探索卡（點擊翻面）</h2>
+            <div class="max-w-md flip-perspective">
+              <div onclick="state.cardFlipped=!state.cardFlipped; render();" class="flip-inner ${state.cardFlipped?'is-flipped':''}">
+                <div class="flip-face bg-gradient-to-br ${arch.gradient} p-6 text-white flex flex-col justify-between">
+                  <img src="${arch.img}" alt="${arch.title}" onerror="this.style.display='none'" class="absolute inset-0 h-full w-full object-cover opacity-30" />
+                  <div class="relative z-10 text-xs font-bold">正面</div>
+                  <div class="relative z-10 text-center"><div class="text-6xl">${arch.icon}</div><div class="mt-3 text-3xl font-black">${arch.title}</div><p class="mt-2 text-sm opacity-90">${arch.tagline}</p></div>
+                  <div class="relative z-10 text-xs font-bold bg-black/20 rounded-xl p-3">核心傾向：${base.isLowDiff ? '多向度均衡探索' : base.ranked.slice(0,2).map(c=>RIASEC_META[c].name).join(' · ')}</div>
+                </div>
+                <div class="flip-face flip-back bg-slate-900 p-6 text-slate-100 flex flex-col justify-between">
+                  <img src="assets/cards/card-back-base.webp" alt="卡背" onerror="this.style.display='none'" class="absolute inset-0 h-full w-full object-cover opacity-20" />
+                  <div class="relative z-10 text-xs font-bold text-amber-300">背面｜下一步微任務</div>
+                  <div class="relative z-10 space-y-3 text-sm">
+                    <div><div class="text-xs text-slate-400">互補方向</div><div class="font-bold">${RIASEC_META[base.ranked[5]].name}</div></div>
+                    <div><div class="text-xs text-slate-400">本週 15 分鐘試探</div><div>${primaryCareers[0].micro15}</div></div>
+                  </div>
+                  <div class="relative z-10 text-[11px] text-slate-400 text-center">探索性推估 · 非升學分流判決</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <details class="rounded-2xl border border-slate-300 bg-slate-50 p-4 text-xs sm:text-sm">
+            <summary class="cursor-pointer font-extrabold text-slate-800">校準與對談參考</summary>
+            <div class="mt-3 space-y-1 text-slate-700">
+              ${base.isLowDiff ? `<div class="mb-2 font-bold text-indigo-800">目前各類型分數相近（未強制區分高低名次）：</div>` : ''}
+              ${base.ranked.map((c,i)=>`<div>${base.isLowDiff ? '•' : `第 ${i+1} 名：`} ${RIASEC_META[c].name}（總分 ${base.total[c]} / 原始 ${raw.total[c]}）</div>`).join('')}
+              <div class="pt-2 text-[11px] text-slate-500">分化度指標（暫定參考）：全距 ${base.range} 分 · Holland D 指數 ${base.dIndex}</div>
+            </div>
+          </details>
+        </div>`;
+    }
+
+    function downloadCombinedCardPNG() {
+      const base = computeScores(state.useCalibration);
+      const arch = ARCHETYPE_CARDS[base.ranked[0]];
+      const canvas = document.getElementById('export-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#f1f5f9'; ctx.fillRect(0, 0, 1080, 1640);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 40px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('職能探索卡｜正反面拼接', 540, 72);
+      ctx.fillStyle = RIASEC_META[base.ranked[0]].color; ctx.fillRect(120, 120, 840, 660);
+      ctx.fillStyle = '#ffffff'; ctx.font = '110px sans-serif'; ctx.fillText(arch.icon, 540, 330);
+      ctx.font = 'bold 68px "Noto Sans TC", sans-serif'; ctx.fillText(arch.title, 540, 460);
+      ctx.font = '30px "Noto Sans TC", sans-serif'; ctx.fillText(arch.tagline, 540, 530);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(120, 820, 840, 660);
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 32px "Noto Sans TC", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('背面｜本週 15 分鐘試探', 170, 910);
+      ctx.fillStyle = '#f8fafc'; ctx.font = '28px "Noto Sans TC", sans-serif';
+      ctx.fillText(CAREERS[0].micro15.slice(0, 32), 170, 980);
+      ctx.textAlign = 'center'; ctx.fillStyle = '#64748b'; ctx.font = '24px "Noto Sans TC", sans-serif';
+      ctx.fillText('探索性推估 · 非升學分流判決', 540, 1580);
+      const a = document.createElement('a');
+      a.download = `職能探索卡-${arch.title}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      showToast('已下載正反面拼接 PNG');
+    }
+
+    function renderDetail() {
+      const job = CAREERS.find(c => c.id === state.selectedCareerId) || CAREERS[0];
+      const sk = state.profile.schoolType;
+      return `
+        <div class="mx-auto max-w-4xl space-y-6">
+          <div class="flex flex-wrap justify-between gap-2">
+            <button onclick="goToView('report')" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold">← 返回報告</button>
+            <div class="flex gap-2">
+              <button onclick="toggleCompare('${job.id}')" class="rounded-xl border px-3.5 py-2 text-xs font-bold ${state.compareIds.includes(job.id)?'bg-brand-600 text-white':'bg-white'}">${state.compareIds.includes(job.id)?'✓ 已比較':'＋ 加入比較'}</button>
+              <button onclick="toggleTalkList('${job.id}')" class="rounded-xl border px-3.5 py-2 text-xs font-bold ${state.talkListIds.includes(job.id)?'bg-emerald-600 text-white':'bg-white'}">${state.talkListIds.includes(job.id)?'✓ 已入對談':'加入對談'}</button>
+            </div>
+          </div>
+          <section class="rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
+            <h1 class="text-2xl sm:text-3xl font-black">${job.icon} ${job.title}</h1>
+            <p class="text-slate-600">${job.short}</p>
+            <div class="rounded-2xl bg-brand-50 p-4 text-sm font-bold text-brand-950">對應升學路徑：${job.paths[sk]}</div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div class="rounded-2xl bg-emerald-50 p-4"><div class="text-xs font-bold text-emerald-800">本週 15 分鐘試探</div><p class="mt-1 text-sm">${job.micro15}</p></div>
+              <div class="rounded-2xl bg-indigo-50 p-4"><div class="text-xs font-bold text-indigo-800">進階 1 小時試探</div><p class="mt-1 text-sm">${job.deep60}</p></div>
+            </div>
+          </section>
+        </div>`;
+    }
+
+    function render() {
+      renderStepBar();
+      const map = { home: renderHome, profile: renderProfile, quiz: renderQuiz, subjects: renderSubjects, game: renderGame, report: renderReport, detail: renderDetail };
+      document.getElementById('app').innerHTML = (map[state.currentView] || renderHome)();
+      updateCompareBar();
+    }
+    window.addEventListener('DOMContentLoaded', render);
+  </script>
+</body>
+</html>
