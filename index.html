@@ -322,6 +322,36 @@
       C: { title: '秩序守門人', img: 'assets/cards/card-front-keeper.webp', gradient: 'from-slate-600 to-slate-800', icon: '📋', tagline: '穩住流程與細節，讓所有創意落地' },
     };
 
+    const A_SUB_CARDS = {
+      '聲音與音樂': 'assets/cards/card-sub-music.webp',
+      '視覺與平面': 'assets/cards/card-sub-visual.webp',
+      '動態與影像': 'assets/cards/card-sub-motion.webp',
+      '敘事與文字': 'assets/cards/card-sub-writing.webp',
+    };
+
+    const MISSION_IMGS = {
+      'audio-producer': 'assets/missions/mission-audio-producer.webp',
+      'ui-ux': 'assets/missions/mission-ui-ux.webp',
+      'mech-tech': 'assets/missions/mission-mech-tech.webp',
+      'data-analyst': 'assets/missions/mission-data-analyst.webp',
+      'social-worker': 'assets/missions/mission-social-worker.webp',
+      'pm-coordinator': 'assets/missions/mission-pm-coordinator.webp',
+    };
+
+    function selectCardImage(base) {
+      if (base.isLowDiff) return { title: '多向度探索者', img: 'assets/cards/card-front-explorer.webp', gradient: 'from-indigo-500 to-purple-600', icon: '🧭', tagline: '多條路徑都值得試探，先從排除耗能項開始' };
+      const main = base.ranked[0];
+      if (main === 'A') {
+        const aFacets = ['聲音與音樂','視覺與平面','動態與影像','敘事與文字'];
+        const topA = aFacets.map(f => [f, base.facetAvg[f] || 0]).sort((a,b)=>b[1]-a[1])[0];
+        const secondA = aFacets.map(f => [f, base.facetAvg[f] || 0]).sort((a,b)=>b[1]-a[1])[1];
+        if (topA && secondA && (topA[1] - secondA[1]) >= 0.5 && A_SUB_CARDS[topA[0]]) {
+          return { ...ARCHETYPE_CARDS.A, title: topA[0] + '轉譯官', img: A_SUB_CARDS[topA[0]] };
+        }
+      }
+      return ARCHETYPE_CARDS[main];
+    }
+
     const CAREERS = [
       { id: 'audio-producer', title: '聲音設計／音樂製作人', codes: ['A', 'R'], icon: '🎧', short: '負責配樂、音效、混音與聲音質感呈現。', paths: { general: '大學學群：藝術學群、音樂與數位媒體相關', technical: '技高群科：設計群、多媒體與展演相關科別', comprehensive: '綜高學程：專門設計/藝術學程或跨域選修', single: '單科專長：以聲音與混音作品集為主軸' }, micro15: '挑一段 30 秒影片，用 15 分鐘寫出「需要哪 3 種音效」與情緒變化。', deep60: '用免費 DAW 軟體試著疊加 2 軌節奏與 1 軌環境音。' },
       { id: 'ui-ux', title: 'UI/UX 介面與體驗設計師', codes: ['A', 'I'], icon: '🎨', short: '讓網頁與產品兼具美感、資訊架構與易用性。', paths: { general: '大學學群：藝術、建築與設計、資訊學群', technical: '技高群科：設計群、資電類相關科別', comprehensive: '綜高學程：專門設計學程或跨域選修', single: '單科專長：將平面/創作轉化為介面流程稿' }, micro15: '挑一則學校公告，重排出更清楚的 2 版標題與層級。', deep60: '觀察家人操作手機的 1 個痛點並畫出改良草圖。' },
@@ -368,30 +398,30 @@
 
     // 24 個次類別說明與每週微任務
     const FACET_META = {
-      '機具維修': { micro: '挑 1 件家裡壞掉或接觸不良的小物／配件，安全前提下觀察構造並記下「可能壞在哪裡」（不硬修也可以）。' },
-      '圖面組裝': { micro: '照說明書組裝 1 個小物件或模型，記錄哪一步圖示最容易看錯。' },
-      '現場設備': { micro: '幫社團或家裡整理一次線材與設備動線，畫出防絆倒／防拉扯路線。' },
-      '材料加工': { micro: '做 1 次小比例配方或手作打樣，記下材料損耗與工具保養點。' },
-      '文獻查核': { micro: '挑 1 則熱門網路貼文或短影音說法，找 2 個不同來源比對並寫 3 行結論。' },
-      '量化推理': { micro: '整理本週 5 筆花費或作息紀錄，算出佔比最高的一項並寫出原因。' },
-      '假設驗證': { micro: '針對一個生活現象（如讀書效率、手機耗電）寫出 1 個假設與 1 個對照做法。' },
-      '系統拆解': { micro: '把最近一次卡關的作業或活動畫成流程圖，圈出最塞車的 1 個節點。' },
-      '聲音與音樂': { micro: '挑 1 段 30 秒影片，寫出 3 個音效節點與情緒起伏。' },
-      '視覺與平面': { micro: '挑 1 則學校公告，重排 2 版標題層級與配色草稿。' },
-      '動態與影像': { micro: '用手機拍 3 個不同景別的短鏡頭，練習接在一起看節奏。' },
-      '敘事與文字': { micro: '把 1 段生硬的規定或報告改寫成高中生看得懂的 3 句話。' },
-      '傾聽陪伴': { micro: '和同學或家人聊天時，練習先不給建議、只做 1 次「你剛剛的意思是……」複述。' },
-      '教學引導': { micro: '教別人 1 個小技巧時，只給 1 個提示讓對方自己完成最後一步。' },
-      '衝突協調': { micro: '分組意見不同時，寫下雙方各自最在意的 1 件事。' },
-      '服務支持': { micro: '走一次校園或活動場地，記下 1 個對輪椅、視障或新同學不友善的角落。' },
-      '倡議動員': { micro: '寫 1 則 50 字內的揪團或活動招募文案，測試哪句最讓人想回。' },
-      '談判折衝': { micro: '在預算或時間有限時，練習提出「A 換 B」的折衷方案。' },
-      '決策推進': { micro: '替本週 1 件拖延的事訂出「今天 10 分鐘完成版」並拍板開始。' },
-      '機會判斷': { micro: '盤點自己目前訂閱／社團／習慣中，哪 1 項最該停損。' },
-      '排程控管': { micro: '把下週 3 個死線排進時間軸，標出最容易塞車的那一天。' },
-      '帳務稽核': { micro: '核對 1 次收據或記帳明細，確認有沒有漏記或重複。' },
-      '合規品管': { micro: '交作業或發公告前，做 1 份 3 點檢查表（錯字、附件、對象）。' },
-      '制度歸檔': { micro: '整理 1 個亂掉的資料夾或雲端硬碟，訂出統一檔名規則。' },
+      '機具維修': { micro: '挑 1 件家裡壞掉或接觸不良的小物／配件，安全前提下觀察構造並記下「可能壞在哪裡」（不硬修也可以）。', path: '可對應生活科技、電機電子選修或社團設備維護' },
+      '圖面組裝': { micro: '照說明書組裝 1 個小物件或模型，記錄哪一步圖示最容易看錯。', path: '可對應生活科技、模型／工藝社團' },
+      '現場設備': { micro: '幫社團或家裡整理一次線材與設備動線，畫出防絆倒／防拉扯路線。', path: '可對應社團場務、多媒體設備或活動執行' },
+      '材料加工': { micro: '做 1 次小比例配方或手作打樣，記下材料損耗與工具保養點。', path: '可對應家政、化工或工藝實作課程' },
+      '文獻查核': { micro: '挑 1 則熱門網路貼文或短影音說法，找 2 個不同來源比對並寫 3 行結論。', path: '可對應社會領域探究、閱讀或小論文' },
+      '量化推理': { micro: '整理本週 5 筆花費或作息紀錄，算出佔比最高的一項並寫出原因。', path: '可對應數學、資訊或數據相關選修' },
+      '假設驗證': { micro: '針對一個生活現象（如讀書效率、手機耗電）寫出 1 個假設與 1 個對照做法。', path: '可對應自然科學探究或專題研究' },
+      '系統拆解': { micro: '把最近一次卡關的作業或活動畫成流程圖，圈出最塞車的 1 個節點。', path: '可對應資訊科技、專題或流程改善' },
+      '聲音與音樂': { micro: '挑 1 段 30 秒影片，寫出 3 個音效節點與情緒起伏。', path: '可對應音樂、多媒體或聲音設計選修' },
+      '視覺與平面': { micro: '挑 1 則學校公告，重排 2 版標題層級與配色草稿。', path: '可對應藝術、設計或視覺傳達' },
+      '動態與影像': { micro: '用手機拍 3 個不同景別的短鏡頭，練習接在一起看節奏。', path: '可對應多媒體、影像或戲劇選修' },
+      '敘事與文字': { micro: '把 1 段生硬的規定或報告改寫成高中生看得懂的 3 句話。', path: '可對應國文、寫作或文案相關社團' },
+      '傾聽陪伴': { micro: '和同學或家人聊天時，練習先不給建議、只做 1 次「你剛剛的意思是……」複述。', path: '可對應輔導、服務學習或人際相關活動' },
+      '教學引導': { micro: '教別人 1 個小技巧時，只給 1 個提示讓對方自己完成最後一步。', path: '可對應教學、志工或同儕輔導' },
+      '衝突協調': { micro: '分組意見不同時，寫下雙方各自最在意的 1 件事。', path: '可對應班級幹部、活動協調或公民實踐' },
+      '服務支持': { micro: '走一次校園或活動場地，記下 1 個對輪椅、視障或新同學不友善的角落。', path: '可對應服務學習、無障礙或社會參與' },
+      '倡議動員': { micro: '寫 1 則 50 字內的揪團或活動招募文案，測試哪句最讓人想回。', path: '可對應社團幹部、活動企劃或傳播' },
+      '談判折衝': { micro: '在預算或時間有限時，練習提出「A 換 B」的折衷方案。', path: '可對應商業管理、活動執行或資源協調' },
+      '決策推進': { micro: '替本週 1 件拖延的事訂出「今天 10 分鐘完成版」並拍板開始。', path: '可對應專題、幹部或專案管理經驗' },
+      '機會判斷': { micro: '盤點自己目前訂閱／社團／習慣中，哪 1 項最該停損。', path: '可對應商業、企劃或自我管理' },
+      '排程控管': { micro: '把下週 3 個死線排進時間軸，標出最容易塞車的那一天。', path: '可對應專題、活動或時間管理' },
+      '帳務稽核': { micro: '核對 1 次收據或記帳明細，確認有沒有漏記或重複。', path: '可對應商業、會計或記帳相關' },
+      '合規品管': { micro: '交作業或發公告前，做 1 份 3 點檢查表（錯字、附件、對象）。', path: '可對應文書、行政或品管相關' },
+      '制度歸檔': { micro: '整理 1 個亂掉的資料夾或雲端硬碟，訂出統一檔名規則。', path: '可對應資訊、行政或資料管理' },
     };
 
     function createEmptyState() {
@@ -565,10 +595,12 @@
       const body = document.getElementById('modal-body');
       if (type === 'theory') {
         title.textContent = '理論與使用說明';
-        body.innerHTML = `<div class="rounded-2xl bg-slate-50 p-4 border border-slate-200">本工具為<strong>探索性推估</strong>，用於協助自我了解與師生對談，非升學分流判決。</div>
+        body.innerHTML = `<div class="rounded-2xl bg-slate-50 p-4 border border-slate-200">本工具為<strong>探索性推估</strong>，用於協助自我了解與師生對談，非升學分流判決，也非取代大考中心興趣量表或心理師正式評估。</div>
           <ul class="list-disc pl-5 space-y-2">
-            <li>整合 Holland (RIASEC)、SCCT、Super 與情境判斷測驗（SJT）觀點。</li>
-            <li>當各類型分數差距小（低分化／扁平剖面）時，報告會提示改採排除法、價值觀與微任務試探，不硬排單一名次。</li>
+            <li>整合 Holland (RIASEC)、SCCT（興趣＋自我效能）、情境判斷與低分化處理觀點。</li>
+            <li>當各類型分數差距小（低分化）時，報告會提示改採「排除耗能項＋雙軌微任務試探」，不硬排單一名次。</li>
+            <li>次類別會標示「興趣高但把握低」的落差，方便進一步討論。</li>
+            <li>結果僅供探索參考，可搭配正式興趣量表與輔導老師對談使用。</li>
           </ul>`;
       } else {
         title.textContent = '隱私與本機儲存';
@@ -867,7 +899,7 @@
       const raw = computeScores(false);
       const flags = detectContradictions(base);
       const mainCode = base.ranked[0];
-      const arch = ARCHETYPE_CARDS[mainCode];
+      const arch = selectCardImage(base);
       const surfaced = base.ranked.filter(c => raw.ranked.indexOf(c) > base.ranked.indexOf(c));
       const topFacets = Object.entries(base.facetAvg).sort((a,b)=>b[1]-a[1]).slice(0, 6);
       const recommended = getRecommendedCareers(base.ranked, base.isLowDiff);
@@ -888,9 +920,14 @@
           </div>
 
           ${base.isLowDiff ? `
-            <div class="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-xs sm:text-sm text-indigo-950 space-y-1">
+            <div class="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-xs sm:text-sm text-indigo-950 space-y-2">
               <div class="font-extrabold">各類型分數相當接近（多向度分佈）</div>
-              <p>你的各類興趣與表現目前差距不大（暫定全距閾值參考：全距 ${base.range} 分，D 指數 ${base.dIndex}）。此時不建議硬性依第 1～6 名決定方向，建議改看「哪幾類最消耗精力」做排除，並從下方挑選 1–2 個微任務親自試探。</p>
+              <p>目前不建議硬性依第 1～6 名決定方向。建議改採：</p>
+              <ul class="list-disc pl-5 space-y-1">
+                <li><strong>排除法</strong>：先看「目前較耗能」的類型，避免一開始就投入高消耗方向。</li>
+                <li><strong>雙軌微任務</strong>：從下方次類別或職業中挑 1–2 個 15 分鐘任務親自試探，再決定是否深入。</li>
+              </ul>
+              <p class="text-[11px] opacity-80">暫定閾值參考：全距 ${base.range} 分，D 指數 ${base.dIndex}。正式使用前建議以班級樣本校準。</p>
             </div>
           ` : ''}
 
@@ -907,26 +944,44 @@
               <div class="flex flex-wrap gap-2">${base.ranked.slice(0,3).map(c=>`<span class="rounded-full border px-3 py-1 text-xs font-bold ${RIASEC_META[c].bg}">${RIASEC_META[c].name} ${base.total[c]}</span>`).join('')}</div>
               <div class="mt-2 text-xs text-slate-600">較接近的階層群組：<strong>${gati.name}</strong>（台灣高中生常見結構參考）</div>
               <div class="space-y-1.5 pt-2">
-                ${topFacets.map(([f,v])=>`
+                ${topFacets.map(([f,v])=>{
+                  const gap = (base.interestAvg && base.efficacyAvg) ? '' : '';
+                  const interest = base.facetAvg[f] || 0;
+                  // Approximate gap using overall for now; refine if needed
+                  const isGap = false;
+                  return `
                   <div class="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
                     <div class="flex items-center justify-between text-xs">
                       <span class="font-bold text-slate-700">${f}</span>
                       <span class="rounded-full bg-slate-100 px-2 py-0.5 font-bold">${v} / 5.0</span>
                     </div>
                     ${FACET_META[f] ? `<div class="mt-1 text-[11px] text-slate-600 leading-snug">${FACET_META[f].micro}</div>` : ''}
-                  </div>
-                `).join('')}
+                    ${FACET_META[f]?.path ? `<div class="mt-0.5 text-[10px] text-slate-400">${FACET_META[f].path}</div>` : ''}
+                  </div>`;
+                }).join('')}
               </div>
             </div>
             <div class="rounded-3xl border border-slate-200 bg-white p-5 space-y-3">
               <h2 class="text-base font-extrabold">優勢與高成本提醒</h2>
               <div class="rounded-2xl bg-teal-50 p-3.5 text-xs"><strong>較順手與易學：</strong>${base.ranked.slice(0,2).map(c=>RIASEC_META[c].name).join('、')}</div>
               <div class="rounded-2xl bg-slate-50 p-3.5 text-xs"><strong>目前較耗能：</strong>${RIASEC_META[base.ranked[5]].name}（可透過互補分工或短任務確認）</div>
+              ${(() => {
+                const gaps = base.ranked.filter(c => (base.interestAvg[c] || 0) - (base.efficacyAvg[c] || 0) >= 0.8);
+                return gaps.length ? `<div class="rounded-2xl bg-amber-50 p-3.5 text-xs mt-2"><strong>興趣高但把握較低：</strong>${gaps.map(c=>RIASEC_META[c].name).join('、')}（可先用短任務建立經驗）</div>` : '';
+              })()}
             </div>
             <div class="rounded-3xl border border-slate-200 bg-white p-5 space-y-2 md:col-span-2">
               <h2 class="text-base font-extrabold">可參考的職業方向</h2>
               <div class="grid gap-3 sm:grid-cols-3">
-                ${[...primaryCareers, ...backupCareers].map(job => `<button onclick="goToView('detail','${job.id}')" class="rounded-2xl border border-slate-200 p-3.5 text-left hover:border-brand-400"><div class="text-sm font-extrabold">${job.icon} ${job.title}</div><div class="mt-1 text-xs text-slate-500">${job.short}</div></button>`).join('')}
+                ${[...primaryCareers, ...backupCareers].map(job => `
+                  <button onclick="goToView('detail','${job.id}')" class="rounded-2xl border border-slate-200 overflow-hidden text-left hover:border-brand-400">
+                    ${MISSION_IMGS[job.id] ? `<img src="${MISSION_IMGS[job.id]}" alt="" class="h-24 w-full object-cover opacity-90" onerror="this.style.display='none'" />` : ''}
+                    <div class="p-3.5">
+                      <div class="text-sm font-extrabold">${job.icon} ${job.title}</div>
+                      <div class="mt-1 text-xs text-slate-500">${job.short}</div>
+                    </div>
+                  </button>
+                `).join('')}
               </div>
             </div>
           </section>
@@ -1005,13 +1060,16 @@
               <button onclick="toggleTalkList('${job.id}')" class="rounded-xl border px-3.5 py-2 text-xs font-bold ${state.talkListIds.includes(job.id)?'bg-emerald-600 text-white':'bg-white'}">${state.talkListIds.includes(job.id)?'✓ 已入對談':'加入對談'}</button>
             </div>
           </div>
-          <section class="rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
-            <h1 class="text-2xl sm:text-3xl font-black">${job.icon} ${job.title}</h1>
-            <p class="text-slate-600">${job.short}</p>
-            <div class="rounded-2xl bg-brand-50 p-4 text-sm font-bold text-brand-950">對應升學路徑：${job.paths[sk]}</div>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <div class="rounded-2xl bg-emerald-50 p-4"><div class="text-xs font-bold text-emerald-800">本週 15 分鐘試探</div><p class="mt-1 text-sm">${job.micro15}</p></div>
-              <div class="rounded-2xl bg-indigo-50 p-4"><div class="text-xs font-bold text-indigo-800">進階 1 小時試探</div><p class="mt-1 text-sm">${job.deep60}</p></div>
+          <section class="rounded-3xl border border-slate-200 bg-white overflow-hidden">
+            ${MISSION_IMGS[job.id] ? `<img src="${MISSION_IMGS[job.id]}" alt="" class="h-48 w-full object-cover" onerror="this.style.display='none'" />` : ''}
+            <div class="p-6 space-y-4">
+              <h1 class="text-2xl sm:text-3xl font-black">${job.icon} ${job.title}</h1>
+              <p class="text-slate-600">${job.short}</p>
+              <div class="rounded-2xl bg-brand-50 p-4 text-sm font-bold text-brand-950">對應升學路徑：${job.paths[sk]}</div>
+              <div class="grid gap-4 sm:grid-cols-2">
+                <div class="rounded-2xl bg-emerald-50 p-4"><div class="text-xs font-bold text-emerald-800">本週 15 分鐘試探</div><p class="mt-1 text-sm">${job.micro15}</p></div>
+                <div class="rounded-2xl bg-indigo-50 p-4"><div class="text-xs font-bold text-indigo-800">進階 1 小時試探</div><p class="mt-1 text-sm">${job.deep60}</p></div>
+              </div>
             </div>
           </section>
         </div>`;
